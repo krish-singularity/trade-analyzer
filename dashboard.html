@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Trade Status Dashboard</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+
+    .subtext {
+      margin-bottom: 24px;
+      color: #94a3b8;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .updated-at {
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      border-radius: 18px;
+      padding: 20px;
+      min-height: 220px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      border: 2px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .trader-name {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+    }
+
+    .status-label {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .meta {
+      font-size: 15px;
+      line-height: 1.7;
+      opacity: 0.96;
+      white-space: pre-line;
+    }
+
+    .long {
+      background: linear-gradient(135deg, #166534, #22c55e);
+    }
+
+    .long .dot {
+      background: #bbf7d0;
+    }
+
+    .short {
+      background: linear-gradient(135deg, #7f1d1d, #ef4444);
+    }
+
+    .short .dot {
+      background: #fecaca;
+    }
+
+    .inactive {
+      background: linear-gradient(135deg, #374151, #6b7280);
+    }
+
+    .inactive .dot {
+      background: #d1d5db;
+    }
+
+    .controls {
+      margin: 0 0 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #1e293b;
+      color: white;
+    }
+
+    button:hover {
+      background: #334155;
+    }
+
+    .footer-note {
+      margin-top: 20px;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+
+    .raw-title {
+      margin-top: 10px;
+      font-size: 13px;
+      opacity: 0.92;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <h1>Live Trade Status Dashboard</h1>
+  <div class="subtext">
+    Green = currently LONG, Red = currently SHORT, Gray = no active trade
+  </div>
+
+  <div class="topbar">
+    <div class="controls">
+      <button onclick="refreshDashboard()">Refresh Now</button>
+      <button onclick="resetDashboard()">Reset Dashboard</button>
+      <button onclick="sendTestAlert('shark trades','LONG NQ @ 20123.50')">Test Shark LONG</button>
+      <button onclick="sendTestAlert('kc trades','SHORT ES @ 5342.25')">Test KC SHORT</button>
+      <button onclick="sendTestAlert('shark trades','OUT NQ')">Test Shark OUT</button>
+    </div>
+    <div class="updated-at" id="updatedAt">Last refresh: --</div>
+  </div>
+
+  <div class="dashboard">
+    <div class="card inactive" id="shark-trades">
+      <div class="card-header">
+        <div class="trader-name">Shark Trades</div>
+        <div class="dot"></div>
+      </div>
+      <div class="status-label">NO ACTIVE TRADE</div>
+      <div class="meta">Instrument: --</div>
+      <div class="raw-title"></div>
+    </div>
+
+    <div class="card inactive" id="kc-trades">
+      <div class="card-header">
+        <div class="trader-name">KC Trades</div>
+        <div class="dot"></div>
+      </div>
+      <div class="status-label">NO ACTIVE TRADE</div>
+      <div class="meta">Instrument: --</div>
+      <div class="raw-title"></div>
+    </div>
+
+    <div class="card inactive" id="demspxslayer">
+      <div class="card-header">
+        <div class="trader-name">demspxslayer</div>
+        <div class="dot"></div>
+      </div>
+      <div class="status-label">NO ACTIVE TRADE</div>
+      <div class="meta">Instrument: --</div>
+      <div class="raw-title"></div>
+    </div>
+
+    <div class="card inactive" id="trader-4">
+      <div class="card-header">
+        <div class="trader-name">Trader 4</div>
+        <div class="dot"></div>
+      </div>
+      <div class="status-label">NO ACTIVE TRADE</div>
+      <div class="meta">Instrument: --</div>
+      <div class="raw-title"></div>
+    </div>
+
+    <div class="card inactive" id="trader-5">
+      <div class="card-header">
+        <div class="trader-name">Trader 5</div>
+        <div class="dot"></div>
+      </div>
+      <div class="status-label">NO ACTIVE TRADE</div>
+      <div class="meta">Instrument: --</div>
+      <div class="raw-title"></div>
+    </div>
+
+    <div class="card inactive" id="trader-6">
+      <div class="card-header">
+        <div class="trader-name">Trader 6</div>
+        <div class="dot"></div>
+      </div>
+      <div class="status-label">NO ACTIVE TRADE</div>
+      <div class="meta">Instrument: --</div>
+      <div class="raw-title"></div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    This dashboard is polling <code>/dashboard-data</code> from your Python server every 2 seconds.
+  </div>
+
+  <script>
+    const cardIds = [
+      "shark-trades",
+      "kc-trades",
+      "demspxslayer",
+      "trader-4",
+      "trader-5",
+      "trader-6"
+    ];
+
+    function formatRelativeTime(isoString) {
+      if (!isoString) return "--";
+
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return "--";
+
+      const diffMs = Date.now() - date.getTime();
+      const diffSec = Math.floor(diffMs / 1000);
+
+      if (diffSec < 10) return "just now";
+      if (diffSec < 60) return `${diffSec} sec ago`;
+
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin === 1) return "1 min ago";
+      if (diffMin < 60) return `${diffMin} min ago`;
+
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr === 1) return "1 hr ago";
+      if (diffHr < 24) return `${diffHr} hrs ago`;
+
+      const diffDay = Math.floor(diffHr / 24);
+      if (diffDay === 1) return "1 day ago";
+      return `${diffDay} days ago`;
+    }
+
+    function applyCardState(cardId, cardData) {
+      const card = document.getElementById(cardId);
+      if (!card || !cardData) return;
+
+      const statusLabel = card.querySelector(".status-label");
+      const meta = card.querySelector(".meta");
+      const rawTitle = card.querySelector(".raw-title");
+
+      card.classList.remove("long", "short", "inactive");
+
+      if (cardData.status === "LONG") {
+        card.classList.add("long");
+        statusLabel.textContent = "CURRENTLY LONG";
+      } else if (cardData.status === "SHORT") {
+        card.classList.add("short");
+        statusLabel.textContent = "CURRENTLY SHORT";
+      } else {
+        card.classList.add("inactive");
+        statusLabel.textContent = "NO ACTIVE TRADE";
+      }
+
+      const relativeTime = formatRelativeTime(cardData.last_update);
+
+      meta.textContent =
+        `Instrument: ${cardData.instrument || "--"}\n` +
+        `Side: ${cardData.side || "--"}\n` +
+        `Last Update: ${relativeTime}\n` +
+        `Note: ${cardData.note || "--"}\n` +
+        `Confidence: ${cardData.confidence ?? "--"}`;
+
+      rawTitle.textContent = cardData.raw_title ? `Last alert: ${cardData.raw_title}` : "";
+    }
+
+    async function refreshDashboard() {
+      try {
+        const resp = await fetch("/dashboard-data");
+        const data = await resp.json();
+
+        if (!data.ok) return;
+
+        document.getElementById("updatedAt").textContent =
+          `Last refresh: ${formatRelativeTime(data.updated_at)}`;
+
+        for (const cardId of cardIds) {
+          applyCardState(cardId, data.cards[cardId]);
+        }
+      } catch (err) {
+        console.error("dashboard refresh failed", err);
+      }
+    }
+
+    async function resetDashboard() {
+      try {
+        await fetch("/reset-dashboard", { method: "POST" });
+        await refreshDashboard();
+      } catch (err) {
+        console.error("reset failed", err);
+      }
+    }
+
+    async function sendTestAlert(trader, title) {
+      try {
+        await fetch("/test-alert", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ trader, title })
+        });
+        await refreshDashboard();
+      } catch (err) {
+        console.error("test alert failed", err);
+      }
+    }
+
+    refreshDashboard();
+    setInterval(refreshDashboard, 2000);
+  </script>
+</body>
+</html>
